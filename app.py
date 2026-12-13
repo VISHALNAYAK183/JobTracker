@@ -79,12 +79,20 @@ jobs = [
     {"id":4,"company": "Google", "role": "SDE", "status": "Applied"}
 ]
 
+# @app.get("/applications/<int:application_id>")
+# def get_application_id(application_id):
+#     for job in jobs:
+#         if job["id"]==application_id:
+#             return jsonify(job),200
+#     return jsonify({"message":"Job with this APplication Id Not found"}),404
+
 @app.get("/applications/<int:application_id>")
 def get_application_id(application_id):
     for job in jobs:
         if job["id"]==application_id:
             return jsonify(job),200
     return jsonify({"message":"Job with this APplication Id Not found"}),404
+
 
 @app.patch("/applications/<int:application_id>")
 def update_application(application_id):
@@ -156,7 +164,7 @@ def search():
 @app.errorhandler(400)
 def not_found400(error):
     return jsonify({
-         "error": "Bad Request",
+        "error": error.description,
         "status": 400
     }),400
 
@@ -211,7 +219,24 @@ def challenge():
             "applications":filtered_jobs
         })
       
-    
+@app.get("/applications/paginated")
+def appl_pagination():
+  
+    try:
+        page=int(request.args.get("page",1))
+        limit=int(request.args.get("limit",10))
+    except ValueError:
+        abort(400,description="Page and limit must be integers")
+    if page < 1 or limit < 1:
+        abort(400, description="Page and limit must be positive")
+    start=(page-1)*limit
+    end=start+limit
+    applications=jobs[start:end]
+    return jsonify({"page":page,
+             "limit":limit,
+             "total":len(jobs),
+             "applications":applications})
+          
     
 if __name__=="__main__":
     app.run(debug=True)
